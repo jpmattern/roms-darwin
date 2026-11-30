@@ -1,3 +1,29 @@
+# if (defined DARWIN_ATMOSPCO2_FORCING || defined DARWIN_ATMOSPCO2_TS_FORCING) && ! defined DARWIN_CARBON
+#   error "DARWIN_ATMOSPCO2_FORCING/DARWIN_ATMOSPCO2_TS_FORCING require DARWIN_CARBON."
+# endif
+# if defined DARWIN_ATMOSPCO2_FORCING && defined DARWIN_ATMOSPCO2_TS_FORCING
+#   error "DARWIN_ATMOSPCO2_FORCING and DARWIN_ATMOSPCO2_TS_FORCING are mutually exclusive -- choose at most one atmospheric pCO2 forcing method."
+# endif
+# if defined DARWIN_RADIV2 && ! defined DARWIN_CARBON
+#   error "DARWIN_RADIV2 requires DARWIN_CARBON."
+# endif
+# if defined DARWIN_RADIV2 && defined DARWIN_POMCLASS
+#   error "DARWIN_RADIV2 does not yet support DARWIN_POMCLASS -- scalar POM tracers only."
+# endif
+# if defined DARWIN_ATMOSPCO2_FORCING
+!
+      IF (Master) WRITE (stdout,20) 'DARWIN_ATMOSPCO2_FORCING',         &
+     &   'Read 2D, time-varying atmospheric pCO2 from a forcing file.'
+      is=LEN_TRIM(Coptions)+1
+      Coptions(is:is+25)=' DARWIN_ATMOSPCO2_FORCING,'
+# endif
+# if defined DARWIN_ATMOSPCO2_TS_FORCING
+!
+      IF (Master) WRITE (stdout,20) 'DARWIN_ATMOSPCO2_TS_FORCING',      &
+     &   'Read spatially-uniform atmospheric pCO2 from a forcing file.'
+      is=LEN_TRIM(Coptions)+1
+      Coptions(is:is+28)=' DARWIN_ATMOSPCO2_TS_FORCING,'
+# endif
 # if defined DARWIN_CARBON
 !
       IF (Master) WRITE (stdout,20) 'DARWIN_CARBON',                    &
@@ -81,6 +107,13 @@
      &   'Use fixed per-class C:N:P:Si:Fe ratios for POM classes.'
       is=LEN_TRIM(Coptions)+1
       Coptions(is:is+28)=' DARWIN_POMCLASS_FIXEDRATIO,'
+# endif
+# if defined DARWIN_RADIV2
+!
+      IF (Master) WRITE (stdout,20) 'DARWIN_RADIV2',                    &
+     &   'Include RADIv2 sediment-flux metamodel.'
+      is=LEN_TRIM(Coptions)+1
+      Coptions(is:is+15)=' DARWIN_RADIV2,'
 # endif
 # if defined DARWIN_RADTRANS
 !

@@ -2106,6 +2106,16 @@
         allocate ( gud_atmos_pCO2(Ngrids) )
         Dmem(1)=Dmem(1)+REAL(Ngrids,r8)
       END IF
+#if defined DARWIN_ATMOSPCO2_TS_FORCING
+      IF (.not.allocated(gud_atmos_pCO2_ts)) THEN
+        allocate ( gud_atmos_pCO2_ts(1,1,Ngrids) )
+        Dmem(1)=Dmem(1)+REAL(Ngrids,r8)
+      END IF
+      IF (.not.allocated(gud_atmos_pCO2_tsG)) THEN
+        allocate ( gud_atmos_pCO2_tsG(1,1,2,Ngrids) )
+        Dmem(1)=Dmem(1)+2.0_r8*REAL(Ngrids,r8)
+      END IF
+#endif
       IF (.not.allocated(R_OP)) THEN
         allocate ( R_OP(Ngrids) )
         Dmem(1)=Dmem(1)+REAL(Ngrids,r8)

@@ -582,6 +582,10 @@
 #endif
 #if defined DARWIN_CARBON
       real(r8), allocatable :: gud_atmos_pCO2(:)      ! dimensionless
+#if defined DARWIN_ATMOSPCO2_TS_FORCING
+      real(r8), allocatable :: gud_atmos_pCO2_ts(:,:,:)    ! (1,1,Ngrids), ppmv
+      real(r8), allocatable :: gud_atmos_pCO2_tsG(:,:,:,:) ! (1,1,2,Ngrids), ppmv
+#endif
       real(r8), allocatable :: R_OP(:)                ! mmol O (mmol P)-1
       real(r8), allocatable :: m3perkg(:)             ! m^3/kg
       real(r8), allocatable :: surfSiMinInit(:)       ! mmol Si m^-3

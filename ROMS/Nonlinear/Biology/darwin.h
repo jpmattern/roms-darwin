@@ -61,6 +61,9 @@
 #if defined DARWIN_DUST_FORCING
      &                   FORCES(ng) % ironDust,                         &
 #endif /* DARWIN_DUST_FORCING */
+#if defined DARWIN_ATMOSPCO2_FORCING
+     &                   FORCES(ng) % AtmosPCO2,                        &
+#endif /* DARWIN_ATMOSPCO2_FORCING */
      &                   FORCES(ng) % srflx,                            &
 #if defined BULK_FLUXES
      &                   FORCES(ng) % Uwind,                            &
@@ -113,6 +116,9 @@
 #if defined DARWIN_DUST_FORCING
      &                         ironDust,                                &
 #endif /* DARWIN_DUST_FORCING */
+#if defined DARWIN_ATMOSPCO2_FORCING
+     &                         AtmosPCO2,                                &
+#endif /* DARWIN_ATMOSPCO2_FORCING */
      &                         srflx,                                   &
 #if defined BULK_FLUXES
      &                         Uwind, Vwind,                            &
@@ -167,6 +173,9 @@
 # if defined DARWIN_DUST_FORCING
       real(r8), intent(in) :: ironDust(LBi:,LBj:)
 # endif /* DARWIN_DUST_FORCING */
+# if defined DARWIN_ATMOSPCO2_FORCING
+      real(r8), intent(in) :: AtmosPCO2(LBi:,LBj:)
+# endif /* DARWIN_ATMOSPCO2_FORCING */
       real(r8), intent(in) :: srflx(LBi:,LBj:)
 # if defined BULK_FLUXES
       real(r8), intent(in) :: Uwind(LBi:,LBj:)
@@ -209,6 +218,9 @@
 # if defined DARWIN_DUST_FORCING
       real(r8), intent(in) :: ironDust(LBi:UBi,LBj:UBj)
 # endif /* DARWIN_DUST_FORCING */
+# if defined DARWIN_ATMOSPCO2_FORCING
+      real(r8), intent(in) :: AtmosPCO2(LBi:UBi,LBj:UBj)
+# endif /* DARWIN_ATMOSPCO2_FORCING */
       real(r8), intent(in) :: srflx(LBi:UBi,LBj:UBj)
 # if defined BULK_FLUXES
       real(r8), intent(in) :: Uwind(LBi:UBi,LBj:UBj)
@@ -492,6 +504,9 @@
 #if ! defined ASSUMED_SHAPE
      &    UBi, UBj,                                                     &
 #endif /* ! ASSUMED_SHAPE */
+#if defined MASKING
+     &    rmask,                                                        &
+#endif /* MASKING */
 #if defined BULK_FLUXES
      &    Uwind, Vwind,                                                 &
 #else /* BULK_FLUXES */
@@ -501,10 +516,28 @@
 !     &    pH(:,j,:), pCO2(:,j,:), CO2flx(:,j),                          &
      &    pH, pCO2, CO2flx,                                             &
 #endif /* DARWIN_CARBON_EXTRAOUT */
+#if defined DARWIN_ATMOSPCO2_FORCING
+     &    AtmosPCO2,                                                    &
+#endif /* DARWIN_ATMOSPCO2_FORCING */
 #if defined DARWIN_FUTURE
      &    omegaCl,                                                      &
 #endif
      &    drF, diags)
+!
+#if defined DARWIN_RADIV2
+!
+!  sediment (bottom boundary, no k-loop -- flux only applies at k=1)
+!
+        CALL darwin_sediment_tile(tile, ng, j, IminS, ImaxS, Bio,       &
+     &    LBi, LBj,                                                     &
+#if ! defined ASSUMED_SHAPE
+     &    UBi, UBj,                                                     &
+#endif /* ! ASSUMED_SHAPE */
+#if defined MASKING
+     &    rmask,                                                        &
+#endif /* MASKING */
+     &    drF)
+#endif /* DARWIN_RADIV2 */
 !
 !  iron
 !
@@ -619,8 +652,13 @@
           DO ibio=1,nplank
             DO k=1,N(ng)
               DO i=Istr,Iend
+#if defined MASKING
+                DiaBio4d(i,j,k,ibio,itrc)=DiaBio4d(i,j,k,ibio,itrc)     &
+     &           +diags4d(ibio,itrc,k,i)*rmask(i,j)
+#else
                 DiaBio4d(i,j,k,ibio,itrc)=DiaBio4d(i,j,k,ibio,itrc)     &
      &           +diags4d(ibio,itrc,k,i)
+#endif
               END DO
             END DO
           END DO
@@ -628,7 +666,12 @@
         DO itrc=1,NDbio3d
           DO k=1,N(ng)
             DO i=Istr,Iend
+#if defined MASKING
+              DiaBio3d(i,j,k,itrc)=DiaBio3d(i,j,k,itrc)                 &
+     &          +diags(itrc,k,i)*rmask(i,j)
+#else
               DiaBio3d(i,j,k,itrc)=DiaBio3d(i,j,k,itrc)+diags(itrc,k,i)
+#endif
             END DO
           END DO
         END DO
@@ -666,6 +709,9 @@
           DO k=1,N(ng)
             DO i=Istr,Iend
               cff=Bio(ibio,k,i)-Bio_old(ibio,k,i)
+#if defined MASKING
+              cff=cff*rmask(i,j)
+#endif
               t(i,j,k,bnew,ibio)=t(i,j,k,bnew,ibio)+cff*Hz(i,j,k)
             END DO
           END DO

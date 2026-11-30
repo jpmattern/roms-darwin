@@ -300,6 +300,32 @@
       IF (FoundError(exit_flag, NoError, __LINE__, MyFile)) RETURN
 #  endif
 
+#  if defined DARWIN_ATMOSPCO2_FORCING
+!
+!  Set atmospheric pCO2 (2D, time-varying).
+!
+      CALL set_2dfld_tile (ng, tile, iNLM, idAtmosPCO2,                 &
+     &                     LBi, UBi, LBj, UBj,                          &
+     &                     FORCES(ng)%AtmosPCO2G,                       &
+     &                     FORCES(ng)%AtmosPCO2,                        &
+     &                     update)
+      IF (FoundError(exit_flag, NoError, __LINE__, MyFile)) RETURN
+#  endif
+
+#  if defined DARWIN_ATMOSPCO2_TS_FORCING
+!
+!  Set atmospheric pCO2 (spatially uniform, time-varying).
+!
+      IF (DOMAIN(ng)%SouthWest_Test(tile)) THEN
+        CALL set_ngfld (ng, iNLM, idAtmosPCO2ts, 1, 1, 1,               &
+     &                  1, 1, 1,                                        &
+     &                  gud_atmos_pCO2_tsG(:,:,:,ng),                   &
+     &                  gud_atmos_pCO2_ts(:,:,ng),                      &
+     &                  update)
+        IF (FoundError(exit_flag, NoError, __LINE__, MyFile)) RETURN
+      END IF
+#  endif
+
 #  if defined BULK_FLUXES     && \
     !(defined LONGWAVE        || defined LONGWAVE_OUT) && \
      ( (defined FRC_COUPLING  && defined TIME_INTERP)  || \

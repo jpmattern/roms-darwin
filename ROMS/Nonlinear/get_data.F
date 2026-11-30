@@ -479,6 +479,38 @@
       IF (FoundError(exit_flag, NoError, __LINE__, MyFile)) RETURN
 # endif
 
+# if defined DARWIN_ATMOSPCO2_FORCING
+!
+!  Atmospheric pCO2 (2D, time-varying).
+!
+      CALL get_2dfld (ng, iNLM, idAtmosPCO2, FRCncid(idAtmosPCO2,ng),   &
+#  if defined PIO_LIB && defined DISTRIBUTE
+     &                FRCpioFile(idAtmosPCO2,ng),                       &
+#  endif
+     &                nFfiles(ng), FRC(1,ng), update(1),                &
+     &                LBi, UBi, LBj, UBj, 2, 1,                         &
+#  ifdef MASKING
+     &                GRID(ng) % rmask,                                 &
+#  endif
+     &                FORCES(ng) % AtmosPCO2G)
+      IF (FoundError(exit_flag, NoError, __LINE__, MyFile)) RETURN
+# endif
+
+# if defined DARWIN_ATMOSPCO2_TS_FORCING
+!
+!  Atmospheric pCO2 (spatially uniform, time-varying).
+!
+      CALL get_ngfld (ng, iNLM, idAtmosPCO2ts,                          &
+     &                FRCncid(idAtmosPCO2ts,ng),                        &
+#  if defined PIO_LIB && defined DISTRIBUTE
+     &                FRCpioFile(idAtmosPCO2ts,ng),                     &
+#  endif
+     &                nFfiles(ng), FRC(1,ng), recordless, update(1),    &
+     &                1, 1, 1, 2, 1, 1, 1,                              &
+     &                gud_atmos_pCO2_tsG(:,:,:,ng))
+      IF (FoundError(exit_flag, NoError, __LINE__, MyFile)) RETURN
+# endif
+
 # if defined BULK_FLUXES  && \
    !(defined FRC_COUPLING || defined LONGWAVE || defined LONGWAVE_OUT)
 !

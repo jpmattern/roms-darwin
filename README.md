@@ -6,7 +6,9 @@
 
 ROMS-Darwin is an implementation of the [Darwin ecosystem model](http://darwinproject.mit.edu/) in the Regional Ocean Modeling System ([ROMS](https://www.myroms.org/)).
 It permits running Darwin in a regional configuration.
-In version 2.0, some new Darwin features and improvements are only active when compiling with `DARWIN_FUTURE`; when not activating `DARWIN_FUTURE` ROMS-Darwin dynamics are identical to previous ROMS-Darwin versions.
+In version 2.0 and beyond, some new Darwin features and improvements are only active when compiling with `DARWIN_FUTURE`; when not activating `DARWIN_FUTURE` ROMS-Darwin dynamics are identical to previous ROMS-Darwin versions.
+
+Version 2.1 ports the [RADIv2](https://darwin3.readthedocs.io/en/latest/phys_pkgs/darwin_sediments.html) sediment-flux metamodel based on the standalone [RADI model](https://github.com/RADI-model).
 
 ## Getting started
 

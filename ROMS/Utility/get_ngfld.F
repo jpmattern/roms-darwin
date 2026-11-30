@@ -296,11 +296,19 @@
             Fmax=0.0_r8
             IF (nvdim.eq.1) THEN
               npts=Iend-Istr+1
-              CALL netcdf_get_fvar (ng, model, ncfile,                  &
-     &                              Vname(1,ifield), Awrk,              &
-     &                              ncid = ncid,                        &
-     &                              start = (/1/),                      &
-     &                              total = (/Iend-Istr+1/))
+              IF (recordless) THEN
+                CALL netcdf_get_fvar (ng, model, ncfile,                &
+     &                                Vname(1,ifield), Awrk,            &
+     &                                ncid = ncid,                      &
+     &                                start = (/1/),                    &
+     &                                total = (/Iend-Istr+1/))
+              ELSE
+                CALL netcdf_get_fvar (ng, model, ncfile,                &
+     &                                Vname(1,ifield), Awrk,            &
+     &                                ncid = ncid,                      &
+     &                                start = (/Trec/),                 &
+     &                                total = (/Iend-Istr+1/))
+              END IF
             ELSE IF (nvdim.eq.2) THEN
               IF (recordless) THEN
                 npts=(Iend-Istr+1)*Jrec
@@ -593,11 +601,19 @@
             Fmax=0.0_r8
             IF (nvdim.eq.1) THEN
               npts=Iend-Istr+1
-              CALL pio_netcdf_get_fvar (ng, model, ncfile,              &
-     &                                  Vname(1,ifield), Awrk,          &
-     &                                  pioFile = pioFile,              &
-     &                                  start = (/1/),                  &
-     &                                  total = (/Iend-Istr+1/))
+              IF (recordless) THEN
+                CALL pio_netcdf_get_fvar (ng, model, ncfile,            &
+     &                                    Vname(1,ifield), Awrk,        &
+     &                                    pioFile = pioFile,            &
+     &                                    start = (/1/),                &
+     &                                    total = (/Iend-Istr+1/))
+              ELSE
+                CALL pio_netcdf_get_fvar (ng, model, ncfile,            &
+     &                                    Vname(1,ifield), Awrk,        &
+     &                                    pioFile = pioFile,            &
+     &                                    start = (/Trec/),             &
+     &                                    total = (/Iend-Istr+1/))
+              END IF
             ELSE IF (nvdim.eq.2) THEN
               IF (recordless) THEN
                 npts=(Iend-Istr+1)*Jrec

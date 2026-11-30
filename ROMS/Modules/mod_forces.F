@@ -357,6 +357,11 @@
           real(r8), pointer :: ironDustG(:,:,:)
 # endif
 
+# if defined DARWIN_ATMOSPCO2_FORCING
+          real(r8), pointer :: AtmosPCO2(:,:)
+          real(r8), pointer :: AtmosPCO2G(:,:,:)
+# endif
+
 # ifdef CLOUDS
           real(r8), pointer :: cloud(:,:)
 #  ifndef ANA_CLOUD
@@ -808,6 +813,14 @@
       Dmem(ng)=Dmem(ng)+size2d
 
       allocate ( FORCES(ng) % ironDustG(LBi:UBi,LBj:UBj,2) )
+      Dmem(ng)=Dmem(ng)+2.0_r8*size2d
+# endif
+
+# if defined DARWIN_ATMOSPCO2_FORCING
+      allocate ( FORCES(ng) % AtmosPCO2(LBi:UBi,LBj:UBj) )
+      Dmem(ng)=Dmem(ng)+size2d
+
+      allocate ( FORCES(ng) % AtmosPCO2G(LBi:UBi,LBj:UBj,2) )
       Dmem(ng)=Dmem(ng)+2.0_r8*size2d
 # endif
 
@@ -1400,6 +1413,14 @@
 
       IF (.not.destroy(ng, FORCES(ng)%ironDustG, MyFile,                &
      &                 __LINE__, 'FORCES(ng)%ironDustG')) RETURN
+#  endif
+
+#  if defined DARWIN_ATMOSPCO2_FORCING
+      IF (.not.destroy(ng, FORCES(ng)%AtmosPCO2, MyFile,                &
+     &                 __LINE__, 'FORCES(ng)%AtmosPCO2')) RETURN
+
+      IF (.not.destroy(ng, FORCES(ng)%AtmosPCO2G, MyFile,               &
+     &                 __LINE__, 'FORCES(ng)%AtmosPCO2G')) RETURN
 #  endif
 
 #  ifdef CLOUDS
@@ -2000,6 +2021,11 @@
             FORCES(ng) % ironDust(i,j) = IniVal
             FORCES(ng) % ironDustG(i,j,1) = IniVal
             FORCES(ng) % ironDustG(i,j,2) = IniVal
+# endif
+# if defined DARWIN_ATMOSPCO2_FORCING
+            FORCES(ng) % AtmosPCO2(i,j) = IniVal
+            FORCES(ng) % AtmosPCO2G(i,j,1) = IniVal
+            FORCES(ng) % AtmosPCO2G(i,j,2) = IniVal
 # endif
 # ifdef CLOUDS
             FORCES(ng) % cloud(i,j) = IniVal

@@ -87,6 +87,14 @@
             CASE ('idIronDust')
               idIronDust=varid
 #endif /* DARWIN_DUST_FORCING */
+#if defined DARWIN_ATMOSPCO2_FORCING
+            CASE ('idAtmosPCO2')
+              idAtmosPCO2=varid
+#endif /* DARWIN_ATMOSPCO2_FORCING */
+#if defined DARWIN_ATMOSPCO2_TS_FORCING
+            CASE ('idAtmosPCO2ts')
+              idAtmosPCO2ts=varid
+#endif /* DARWIN_ATMOSPCO2_TS_FORCING */
 
 /*
 **  Biological tracers open boundary conditions.

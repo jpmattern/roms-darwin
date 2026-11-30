@@ -68,6 +68,12 @@
 #if defined DARWIN_DUST_FORCING
       integer :: idIronDust              ! Atmospheric iron dust deposition
 #endif /* DARWIN_DUST_FORCING */
+#if defined DARWIN_ATMOSPCO2_FORCING
+      integer :: idAtmosPCO2              ! Atmospheric pCO2 (2D, time-varying)
+#endif /* DARWIN_ATMOSPCO2_FORCING */
+#if defined DARWIN_ATMOSPCO2_TS_FORCING
+      integer :: idAtmosPCO2ts            ! Atmospheric pCO2 (spatially uniform, time-varying)
+#endif /* DARWIN_ATMOSPCO2_TS_FORCING */
       ! TODO move elsewhere?
 ! taken from GUD_SIZE.h
       !integer :: nplank

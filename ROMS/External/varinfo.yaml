@@ -7513,6 +7513,28 @@ metadata:
     add_offset:     0.0d0
     scale:          1.0d0
 
+  - variable:       atmos_pco2                                       # Input
+    standard_name:  mole_fraction_of_carbon_dioxide_in_air
+    long_name:      atmospheric CO2 mole fraction (2D, time-varying)
+    units:          ppmv                                             # [ppmv]
+    field:          atmospheric pCO2
+    time:           atmos_pco2_time
+    index_code:     idAtmosPCO2
+    type:           r2dvar
+    add_offset:     0.0d0
+    scale:          1.0d0
+
+  - variable:       atmos_pco2_ts                                    # Input
+    standard_name:  mole_fraction_of_carbon_dioxide_in_air
+    long_name:      atmospheric CO2 mole fraction (spatially uniform, time-varying)
+    units:          ppmv                                             # [ppmv]
+    field:          atmospheric pCO2 time series
+    time:           atmos_pco2_ts_time
+    index_code:     idAtmosPCO2ts
+    type:           nulvar
+    add_offset:     0.0d0
+    scale:          1.0d0
+
   #  Darwin Diagnostic Variables
 
   - variable:       PP                                               # Output

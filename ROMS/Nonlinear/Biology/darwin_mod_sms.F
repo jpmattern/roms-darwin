@@ -223,9 +223,9 @@
 # if ! defined ASSUMED_SHAPE
      &  UBi, UBj,                                                       &
 # endif
-!#ifdef MASKING
-!     &  rmask,                                                          &
-!#endif
+# ifdef MASKING
+     &  rmask,                                                          &
+# endif
 # if defined BULK_FLUXES
      &  Uwind, Vwind,                                                   &
 # else
@@ -233,6 +233,9 @@
 # endif
 # if defined DARWIN_CARBON_EXTRAOUT
      &  pH, pCO2, CO2flx,                                               &
+# endif
+# if defined DARWIN_ATMOSPCO2_FORCING
+     &  AtmosPCO2In,                                                    &
 # endif
 # if defined DARWIN_FUTURE
      &  omegaCl,                                                        &
@@ -248,9 +251,9 @@
       integer, intent(in) :: LBi, LBj
       real(r8),intent(inout),dimension(NT(ng),N(ng),IminS:ImaxS) :: Bio
 #ifdef ASSUMED_SHAPE
-!# ifdef MASKING
-!      real(r8), intent(in) :: rmask(LBi:,LBj:)
-!# endif
+# ifdef MASKING
+      real(r8), intent(in) :: rmask(LBi:,LBj:)
+# endif
 # ifdef BULK_FLUXES
       real(r8), intent(in) :: Uwind(LBi:,LBj:)
       real(r8), intent(in) :: Vwind(LBi:,LBj:)
@@ -263,11 +266,14 @@
       real(r8), intent(inout) :: CO2flx(LBi:,LBj:)
       real(r8), intent(inout) :: pCO2(LBi:,LBj:,:)
 # endif
+# if defined DARWIN_ATMOSPCO2_FORCING
+      real(r8), intent(in) :: AtmosPCO2In(LBi:,LBj:)
+# endif
 #else
       integer, intent(in) :: UBi, UBj
-!# ifdef MASKING
-!      real(r8), intent(in) :: rmask(LBi:UBi,LBj:UBj)
-!# endif
+# ifdef MASKING
+      real(r8), intent(in) :: rmask(LBi:UBi,LBj:UBj)
+# endif
 # ifdef BULK_FLUXES
       real(r8), intent(in) :: Uwind(LBi:UBi,LBj:UBj)
       real(r8), intent(in) :: Vwind(LBi:UBi,LBj:UBj)
@@ -279,6 +285,9 @@
       real(r8), intent(inout) :: pH(LBi:UBi,LBj:UBj,UBk)
       real(r8), intent(inout) :: CO2flx(LBi:UBi,LBj:UBj)
       real(r8), intent(inout) :: pCO2(LBi:UBi,LBj:UBj,UBk)
+# endif
+# if defined DARWIN_ATMOSPCO2_FORCING
+      real(r8), intent(in) :: AtmosPCO2In(LBi:UBi,LBj:UBj)
 # endif
 #endif
       real(r8),dimension(IminS:ImaxS,1:N(ng)) :: drF
@@ -335,8 +344,14 @@
       Iend   =BOUNDS(ng) % Iend   (tile)
       !cff=dtdays(ng)*VmaxS(ng)
 
-      !TODO implement atmos file reading?
+#if defined DARWIN_ATMOSPCO2_FORCING
+!  AtmospCO2 is set per-(i,j) below, inside the main i-loop, from the
+!  2D/time-interpolated forcing field AtmosPCO2In (ppmv -> mole fraction).
+#elif defined DARWIN_ATMOSPCO2_TS_FORCING
+      AtmospCO2 = gud_atmos_pCO2_ts(1,1,ng) * 1.0e-6_r8
+#else
       AtmospCO2 = gud_atmos_pCO2(ng)
+#endif
 #if ! defined BULK_FLUXES
       cff1=rho0*550.0_r8
 #endif
@@ -355,6 +370,12 @@
 !ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 ! Compute AtmosP and Kwexch0 which are used for flux of CO2 and O2
       DO i=Istr,Iend
+#if defined MASKING
+        IF (rmask(i,j).gt.0.0_r8) THEN
+#endif
+#if defined DARWIN_ATMOSPCO2_FORCING
+        AtmospCO2 = AtmosPCO2In(i,j) * 1.0e-6_r8
+#endif
 #if defined USE_PLOAD
 ! Convert anomalous pressure pLoad (in_ Pa) from atmospheric model
 ! to total pressure (in_ Atm)
@@ -583,6 +604,15 @@
             Bio(iDIC,k,i)=Bio(iDIC,k,i)+ dtbio(ng)*gDIC(i)
           ENDIF
         END DO
+#if defined MASKING
+        ELSE
+# if defined DARWIN_CARBON_EXTRAOUT
+          CO2flx(i,j) = 0.0_r8
+          pH(i,j,:) = 0.0_r8
+          pCO2(i,j,:) = 0.0_r8
+# endif
+        END IF
+#endif
       END DO
       RETURN
       END SUBROUTINE surfforcing
@@ -591,6 +621,196 @@
 !
 !
 #include <darwin_mod_carbon_chem.h>
+!
+!
+!
+#if defined DARWIN_RADIV2
+      SUBROUTINE darwin_sediment_tile(tile, ng, j, IminS, ImaxS, Bio,   &
+     &  LBi, LBj,                                                       &
+# if ! defined ASSUMED_SHAPE
+     &  UBi, UBj,                                                       &
+# endif
+# ifdef MASKING
+     &  rmask,                                                          &
+# endif
+     &  drF)
+!
+      USE mod_biology
+      USE mod_scalars, ONLY: itemp, isalt
+!
+!  Imported variable declarations.
+!
+      integer, intent(in) :: tile, ng, j, IminS, ImaxS
+      integer, intent(in) :: LBi, LBj
+      real(r8),intent(inout),dimension(NT(ng),N(ng),IminS:ImaxS) :: Bio
+#ifdef ASSUMED_SHAPE
+# ifdef MASKING
+      real(r8), intent(in) :: rmask(LBi:,LBj:)
+# endif
+#else
+      integer, intent(in) :: UBi, UBj
+# ifdef MASKING
+      real(r8), intent(in) :: rmask(LBi:UBi,LBj:UBj)
+# endif
+#endif
+      real(r8),dimension(IminS:ImaxS,1:N(ng)) :: drF
+!
+!  Local variable declarations
+!
+      integer :: i
+      real(r8) :: surftemp, surfsalt
+      real(r8) :: surfdic, surfalk, surfphos, surfsi
+      real(r8) :: co3dummy, omegaC0
+      real(r8) :: pHlocal, pCO2local
+      ! for call to DARWIN_CARBON_COEFFS/DARWIN_CALC_PCO2_APPROX
+      real(r8) :: fugf
+      real(r8) :: ff
+      real(r8) :: ak0
+      real(r8) :: ak1
+      real(r8) :: ak2
+      real(r8) :: akb
+      real(r8) :: ak1p
+      real(r8) :: ak2p
+      real(r8) :: ak3p
+      real(r8) :: aksi
+      real(r8) :: akw
+      real(r8) :: aks
+      real(r8) :: akf
+      real(r8) :: bt
+      real(r8) :: st
+      real(r8) :: ft
+      real(r8) :: Ksp_TP_Calc
+
+! instead of #include "set_bounds.h"
+      integer :: Istr, Iend
+      Istr   =BOUNDS(ng) % Istr   (tile)
+      Iend   =BOUNDS(ng) % Iend   (tile)
+
+      DO i=Istr,Iend
+# if defined MASKING
+        IF (rmask(i,j).gt.0.0_r8) THEN
+# endif
+          surfsalt = MAX(surfSaltMin(ng),MIN(surfSaltMax(ng),          &
+     &                   Bio(isalt,1,i)))
+          surftemp = MAX(surfTempMin(ng),MIN(surfTempMax(ng),          &
+     &                   Bio(itemp,1,i)))
+
+          CALL DARWIN_CARBON_COEFFS(                                   &
+     &      ng,i,IminS,ImaxS,drF,                                       &
+     &      surftemp,surfsalt,                                          &
+     &      fugf,ff,ak0,ak1,ak2,akb,ak1p,ak2p,ak3p,aksi,akw,aks,        &
+     &      akf,bt,st,ft,Ksp_TP_Calc,                                   &
+     &      1,N(ng))
+
+          surfdic = ptr2mol(ng) * MAX(surfDICMin(ng),                  &
+     &                MIN(surfDICMax(ng), Bio(iDIC,1,i)))
+          surfalk = ptr2mol(ng) * MAX(surfALKMin(ng),                  &
+     &                MIN(surfALKMax(ng), Bio(iALK,1,i)))
+          surfphos = ptr2mol(ng) * MAX(surfPO4Min(ng),                 &
+     &                MIN(surfPO4Max(ng), Bio(iPO4,1,i)))
+          surfsi = ptr2mol(ng) * MAX(surfSiMinInit(ng),                &
+     &                MIN(surfSiMax(ng), Bio(iSiO2,1,i)))
+!  pHlocal is intent(inout) in DARWIN_CALC_PCO2_APPROX -- it is a
+!  warm-start seed for its internal Newton solver, not a plain output.
+!  surfforcing's own call seeds this from the real, evolving pH
+!  diagnostic array; this standalone routine has no such persistent
+!  state to reuse, so seed it with the same fixed default (8.0) used
+!  elsewhere in this file to initialize pH with no prior estimate.
+          pHlocal = 8.0_r8
+          CALL DARWIN_CALC_PCO2_APPROX(ng,surftemp, surfsalt,          &
+     &      surfdic, surfphos, surfsi, surfalk,                         &
+     &      ak1, ak2,                                                   &
+     &      ak1p, ak2p, ak3p,                                           &
+     &      aks, akb, akw,                                              &
+     &      aksi, akf,                                                  &
+     &      ak0, fugf,                                                  &
+     &      ff, bt, st, ft,                                             &
+     &      pHlocal, pCO2local,                                         &
+     &      co3dummy)
+
+!  omegaC0: calcite saturation state at the bottom cell (pure local
+!  T/S/DIC/ALK chemistry) -- same formula surfforcing uses for the
+!  DARWIN_FUTURE-gated omegaCl, evaluated independently here since
+!  DARWIN_RADIV2 does not require DARWIN_FUTURE.
+          omegaC0 = (0.01028_r8*surfsalt/35.0_r8)*co3dummy/Ksp_TP_Calc
+
+          CALL darwin_sediment(ng, Bio(:,1,i), omegaC0, drF(i,1))
+# if defined MASKING
+        END IF
+# endif
+      END DO
+!
+      RETURN
+      END SUBROUTINE darwin_sediment_tile
+!
+!
+!
+      SUBROUTINE darwin_sediment(ng, Bio, omegaC0, Hz)
+!
+      USE mod_biology
+      USE mod_scalars, ONLY: itemp
+!
+!  Imported variable declarations.
+!
+      integer, intent(in) :: ng
+      real(r8),intent(inout),dimension(NT(ng)) :: Bio
+      real(r8), intent(in) :: omegaC0, Hz
+!
+!  Local variable declarations
+!
+      integer :: ip
+      real(r8) :: absT
+      real(r8) :: fluxPOC, fluxPIC, fluxPON, fluxPOP
+      real(r8) :: flxplnkC, flxplnkN, flxplnkP
+      real(r8) :: flx, Qn, Qp
+      real(r8) :: DICFsediment, ALKFsediment, O2Fsediment
+      real(r8) :: NO3Fsediment, PO4Fsediment, NH4Fsediment
+!
+!  RADIv2 sediment-flux metamodel coefficients (fitted regression
+!  constants, see van der Zant et al. 2026, Geosci. Model Dev. 19,
+!  1965; no simple physical units beyond each flux's own
+!  mmol m^-2 s^-1). Their own upstream name ("global") already signals
+!  they are not grid-dependent -- plain Fortran parameters, not read
+!  from the .in file, matching upstream MITgcm/Darwin's own choice to
+!  hardcode them.
+      real(r8), parameter :: sed_globala1 = 2.07e-5_r8
+      real(r8), parameter :: sed_globalb1 = -5.64e-7_r8
+      real(r8), parameter :: sed_globalc1 = -5.42e-6_r8
+      real(r8), parameter :: sed_globald1 = 1.45_r8
+      real(r8), parameter :: sed_globale1 = 4.19e-1_r8
+      real(r8), parameter :: sed_globala2 = 1.55e-5_r8
+      real(r8), parameter :: sed_globalb2 = -2.94e-7_r8
+      real(r8), parameter :: sed_globalc2 = -6.55e-6_r8
+      real(r8), parameter :: sed_globald2 = 5.83e-1_r8
+      real(r8), parameter :: sed_globale2 = 1.38e-1_r8
+      real(r8), parameter :: sed_globala3 = -1.35e-5_r8
+      real(r8), parameter :: sed_globalb3 = 5.08e-8_r8
+      real(r8), parameter :: sed_globalc3 = 1.79e-6_r8
+      real(r8), parameter :: sed_globald3 = -1.07_r8
+      real(r8), parameter :: sed_globale3 = -4.47e-1_r8
+      real(r8), parameter :: sed_globala4 = 3.0e-6_r8
+      real(r8), parameter :: sed_globalb4 = -7.14e-1_r8
+      real(r8), parameter :: sed_globalc4 = 1.94e-1_r8
+      real(r8), parameter :: sed_globald4 = 2.81e-1_r8
+      real(r8), parameter :: sed_globale4 = -2.21e-2_r8
+      real(r8), parameter :: sed_globalf4 = -2.97e-2_r8
+      real(r8), parameter :: sed_globalg4 = -3.20e2_r8
+      real(r8), parameter :: sed_globala5 = -2.42e-7_r8
+      real(r8), parameter :: sed_globalb5 = 1.54e-8_r8
+      real(r8), parameter :: sed_globalc5 = -4.77e-8_r8
+      real(r8), parameter :: sed_globald5 = 1.64_r8
+      real(r8), parameter :: sed_globale5 = 1.20e-2_r8
+      real(r8), parameter :: sed_globala6 = -3.87e-6_r8
+      real(r8), parameter :: sed_globalb6 = 9.15e-8_r8
+      real(r8), parameter :: sed_globalc6 = -7.26e-7_r8
+      real(r8), parameter :: sed_globald6 = 1.73_r8
+      real(r8), parameter :: sed_globale6 = 1.51e-1_r8
+!
+#include <darwin_sediment.h>
+!
+      RETURN
+      END SUBROUTINE darwin_sediment
+#endif /*DARWIN_RADIV2*/
 !
 !
 !

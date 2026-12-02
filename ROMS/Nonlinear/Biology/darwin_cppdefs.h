@@ -59,6 +59,13 @@
       is=LEN_TRIM(Coptions)+1
       Coptions(is:is+16)=' DARWIN_FEQUOTA,'
 # endif
+# if defined DARWIN_FUTURE
+!
+      IF (Master) WRITE (stdout,20) 'DARWIN_FUTURE',                    &
+     &   'Include a few MITgcm Darwin features not active by default.'
+      is=LEN_TRIM(Coptions)+1
+      Coptions(is:is+15)=' DARWIN_FUTURE,'
+# endif
 # if defined DARWIN_GENERATE_ALLOMETRIC
 !
       IF (Master) WRITE (stdout,20) 'DARWIN_GENERATE_ALLOMETRIC',       &

@@ -1,9 +1,33 @@
             absT = ABS(Bio(itemp))
 
+!  Under DARWIN_POMCLASS, POC/PIC/PON/POP are not single scalar
+!  tracers but npom contiguous size/density classes, each with its
+!  own sinking velocity -- sum across classes into one aggregate
+!  flux, the same move already made below for living plankton.
+!  PIC (calcite) always stays scalar, with or without POMCLASS.
+#if defined DARWIN_POMCLASS
+            fluxPOC = SUM(Wbio(iPOC:iPOC+npom-1,ng)*                   &
+     &        MAX(0.0_r8,Bio(iPOC:iPOC+npom-1)))
+#else
             fluxPOC = Wbio(iPOC,ng)*MAX(0.0_r8,Bio(iPOC))
+#endif
             fluxPIC = Wbio(iPIC,ng)*MAX(0.0_r8,Bio(iPIC))
+#if defined DARWIN_POMCLASS_FIXEDRATIO
+!  PON/POP are not tracers under FIXEDRATIO -- derive their flux
+!  per-class from POC flux via the fixed N:C/P:C ratios.
+            fluxPON = SUM(Wbio(iPOC:iPOC+npom-1,ng)*                   &
+     &        MAX(0.0_r8,Bio(iPOC:iPOC+npom-1))*R_NC_pom(:,ng))
+            fluxPOP = SUM(Wbio(iPOC:iPOC+npom-1,ng)*                   &
+     &        MAX(0.0_r8,Bio(iPOC:iPOC+npom-1))*R_PC_pom(:,ng))
+#elif defined DARWIN_POMCLASS
+            fluxPON = SUM(Wbio(iPON:iPON+npom-1,ng)*                   &
+     &        MAX(0.0_r8,Bio(iPON:iPON+npom-1)))
+            fluxPOP = SUM(Wbio(iPOP:iPOP+npom-1,ng)*                   &
+     &        MAX(0.0_r8,Bio(iPOP:iPOP+npom-1)))
+#else
             fluxPON = Wbio(iPON,ng)*MAX(0.0_r8,Bio(iPON))
             fluxPOP = Wbio(iPOP,ng)*MAX(0.0_r8,Bio(iPOP))
+#endif
 
             flxplnkC = 0.0_r8
             flxplnkN = 0.0_r8

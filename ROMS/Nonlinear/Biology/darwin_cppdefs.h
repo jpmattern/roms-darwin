@@ -7,9 +7,6 @@
 # if defined DARWIN_RADIV2 && ! defined DARWIN_CARBON
 #   error "DARWIN_RADIV2 requires DARWIN_CARBON."
 # endif
-# if defined DARWIN_RADIV2 && defined DARWIN_POMCLASS
-#   error "DARWIN_RADIV2 does not yet support DARWIN_POMCLASS -- scalar POM tracers only."
-# endif
 # if defined DARWIN_ATMOSPCO2_FORCING
 !
       IF (Master) WRITE (stdout,20) 'DARWIN_ATMOSPCO2_FORCING',         &
